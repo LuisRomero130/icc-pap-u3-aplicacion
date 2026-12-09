@@ -16,5 +16,10 @@ public class Corredor {
     public int pausa(){
         return ThreadLocalRandom.current().nextInt(60,160);
     }
+    // enlugar de implementar la interfaz clonable 
+    //Patron prototype
+    public Corredor copiar(String name){
+        return new Corredor(name,this.x,this.color);
+    }
     
 }

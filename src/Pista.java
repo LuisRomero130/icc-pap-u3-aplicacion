@@ -10,6 +10,7 @@ public class Pista {
 
     private String ganador;
     private boolean iniciada;
+    private int secuencia;
 
     public Pista(int meta){
         this.meta=meta;
@@ -58,6 +59,20 @@ public class Pista {
     }
     public int meta(){
         return meta;
+    }
+    public synchronized void clonar(String nombre){
+        if(!iniciada || ganador!=null){
+            return ;
+        }
+        for(Corredor c: corredores){
+            if(c.nombre.equals(nombre)){
+                // Clonado la instancia de el corredor ( info que esta dentor de el hilo)
+                Corredor clone=c.copiar(nombre + " - "+ (++secuencia));
+                corredores.add(clone);
+                new HiloCorredor(this, clone).start();
+                return;
+            }
+        }
     }
 }
         
