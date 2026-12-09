@@ -2,6 +2,10 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
+import java.awt.Point;
+import java.awt.Rectangle;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 
 import javax.swing.JButton;
 import javax.swing.JFrame;
@@ -16,6 +20,7 @@ public class Ventana extends JFrame {
     private final JLabel estado;
     private static final int IZQ = 65;
     private static final int ALTO = 55;
+    private Point mouse;
 
     public Ventana(Pista pista) {
         super("Carrera de Hilos");
@@ -24,34 +29,44 @@ public class Ventana extends JFrame {
 
         lienzo = new JPanel() {
             @Override
-            protected void paintComponent(Graphics g) { // Corregido: sin la 's' al final
+            protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
                 dibujar(g, pista.vista());
             }
         };
         lienzo.setBackground(Color.WHITE);
-        lienzo.setPreferredSize(new Dimension(IZQ + pista.meta() + 65, 300)); // Corregido: paréntesis cerrado aquí
-        add(new JScrollPane(lienzo), BorderLayout.CENTER); // Corregido: paréntesis cerrado aquí
+        lienzo.setPreferredSize(new Dimension(IZQ + pista.meta() + 65, 300));
+
+        MouseAdapter raton = new MouseAdapter() {
+            @Override
+            public void mouseMoved(MouseEvent e) {
+                mouse = e.getPoint();
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                mouse = null;
+                pista.acelerar(null);
+            }
+        };
+        lienzo.addMouseMotionListener(raton);
+        lienzo.addMouseListener(raton);
+        add(new JScrollPane(lienzo), BorderLayout.CENTER);
 
         JPanel controles = new JPanel();
-        for(String name: new String[]{"A","B"}){
-            JButton btnClonar= new JButton("Clonar"+name);
-            btnClonar.addActionListener(e->{
-                pista.clonar(name);
-                
-            });
+        for (String name : new String[] { "A", "B" }) {
+            JButton btnClonar = new JButton("Clonar " + name);
+            btnClonar.addActionListener(e -> pista.clonar(name));
             controles.add(btnClonar);
         }
-        
-        controles.add(estado);
-        add(controles, BorderLayout.SOUTH);
 
         Timer refresco = new Timer(30, null);
         refresco.addActionListener(e -> {
             Pista.Vista vista = pista.vista();
-            int altura= Math.max(300, 45 + vista.corredores().size()* ALTO);
-            if(lienzo.getPreferredSize().height != altura){
-                lienzo.setPreferredSize(new Dimension(IZQ+pista.meta() +65,altura));
+            actualizarMouse(vista);
+            int altura = Math.max(300, 45 + vista.corredores().size() * ALTO);
+            if (lienzo.getPreferredSize().height != altura) {
+                lienzo.setPreferredSize(new Dimension(IZQ + pista.meta() + 65, altura));
                 lienzo.revalidate();
             }
             lienzo.repaint();
@@ -62,10 +77,20 @@ public class Ventana extends JFrame {
         });
         refresco.start();
 
+        JButton btnReiniciar = new JButton("Reiniciar");
+        btnReiniciar.addActionListener(e -> {
+            pista.reiniciar();
+            estado.setText("En carrera...");
+            refresco.restart();
+            lienzo.repaint();
+        });
+        controles.add(btnReiniciar);
+        controles.add(estado);
+        add(controles, BorderLayout.SOUTH);
+
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         pack();
         setLocationRelativeTo(null);
-        setVisible(true); // Agregado para que la ventana se muestre
     }
 
     private void dibujar(Graphics g, Pista.Vista vista) {
@@ -86,5 +111,20 @@ public class Ventana extends JFrame {
             g.fillRect(IZQ + c.x(), y, Pista.LADO, Pista.LADO);
             y += ALTO;
         }
+    }
+
+    // Si el mouse esta sobre un corredor, ese corredor se acelera
+    private void actualizarMouse(Pista.Vista vista) {
+        String seleccionado = null;
+        int y = 35;
+        for (Pista.Estado c : vista.corredores()) {
+            Rectangle cuadrado = new Rectangle(IZQ + c.x(), y, Pista.LADO, Pista.LADO);
+            if (mouse != null && cuadrado.contains(mouse)) {
+                seleccionado = c.nombre();
+                break;
+            }
+            y += ALTO;
+        }
+        pista.acelerar(seleccionado);
     }
 }
