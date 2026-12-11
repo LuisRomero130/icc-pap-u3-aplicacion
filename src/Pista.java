@@ -5,7 +5,8 @@ import java.util.List;
 
 public class Pista {
 
-    public static final int LADO = 28;
+    public static final int ANCHO = 56; // largo del carrito
+    public static final int ALTO = 28;  // alto del carrito
 
     private final int meta;
     private final List<Corredor> base;      // corredores originales
@@ -14,6 +15,7 @@ public class Pista {
     private String ganador;
     private boolean iniciada;
     private int secuencia;
+    private boolean alterno;
 
     public Pista(int meta) {
         this.meta = meta;
@@ -55,8 +57,8 @@ public class Pista {
         if (ganador != null || !procesos.contains(Thread.currentThread())) {
             return false;
         }
-        c.x = Math.min(meta - LADO, c.x + c.paso());
-        if (c.x + LADO >= meta) {
+        c.x = Math.min(meta - ANCHO, c.x + c.paso());
+        if (c.x + ANCHO >= meta) {
             ganador = c.nombre;
         }
         return ganador == null;
@@ -100,16 +102,23 @@ public class Pista {
         }
     }
 
-    public synchronized void reiniciar() {
+       public synchronized void reiniciar() {
         for (HiloCorredor h : procesos) {
             h.interrupt();
         }
         procesos.clear();
         corredores.clear();
         corredores.addAll(base);
+
+        alterno = !alterno;
+        Color[] paleta = alterno
+                ? new Color[] { Color.BLUE, Color.YELLOW }
+                : new Color[] { Color.RED, Color.GREEN };
+        int i = 0;
         for (Corredor c : corredores) {
             c.x = 0;
             c.acelerar(false);
+            c.color = paleta[i++ % paleta.length];
         }
         ganador = null;
         secuencia = 0;

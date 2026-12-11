@@ -3,7 +3,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public class Corredor {
     final String nombre;
-    final Color color;
+    Color color;
     int x;
 
     private final Velocidad normal = new VelocidadNormal();
